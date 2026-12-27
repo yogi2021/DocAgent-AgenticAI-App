@@ -1,10 +1,21 @@
 
+# FastAPI Backend
 fastapi
 uvicorn[standard]
+
+# Data Validation and Configuration
 pydantic
 pydantic-settings
+
+# File Upload
 python-multipart
+
+# HTTP Client for LLM APIs
 httpx
+
+# Document Processing
 pypdf
 openpyxl
+
+# Testing
 pytest

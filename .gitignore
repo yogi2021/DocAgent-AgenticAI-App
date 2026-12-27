@@ -1,9 +1,37 @@
+
+# Environment variables and secrets
 .env
+.env.*
+!.env.example
+
+# Python virtual environments
 .venv/
 venv/
+
+# Python cache
 __pycache__/
-*.pyc
+*.py[cod]
 .pytest_cache/
+
+# IDE settings
 .idea/
 .vscode/
+
+# Operating system files
 .DS_Store
+Thumbs.db
+
+# Application logs
+logs/
+*.log
+
+# Uploaded documents
+uploaded_documents/
+
+# Vector database
+vector_store/
+
+# Generated files
+*.egg-info/
+build/
+dist/
