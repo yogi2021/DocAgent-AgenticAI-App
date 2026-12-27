@@ -1,51 +1,93 @@
-let session = Number(new URLSearchParams(location.search).get("id")) || null;
 
-function bubble(m) {
-  const b = el("div", m.content, "bubble " + m.role);
-  if (m.sources?.length) {
-    const s = el("div");
-    m.sources.forEach((x) => s.append(el("span", x, "cite")));
-    b.append(s);
-  }
-  $("log").append(b);
-  $("log").scrollTop = $("log").scrollHeight;
-  return b;
+/* DocAgent - Chat Module */
+
+let currentSessionId = null;
+
+const chatForm = document.getElementById("chatForm");
+const chatInput = document.getElementById("chatInput");
+const chatMessages = document.getElementById("chatMessages");
+
+function addMessage(role, content, sources = []) {
+
+    const wrapper = document.createElement("div");
+    wrapper.className = `message ${role}`;
+
+    const heading = document.createElement("strong");
+    heading.textContent = role === "user" ? "You" : "DocAgent";
+
+    const text = document.createElement("p");
+    text.textContent = content;
+
+    wrapper.append(heading, text);
+
+    if (sources.length > 0) {
+
+        const sourceText = document.createElement("small");
+        sourceText.textContent = "Sources: " + sources.join(", ");
+
+        wrapper.append(sourceText);
+    }
+
+    chatMessages.append(wrapper);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
 }
-function open(chat) {
-  session = chat?.id ?? null;
-  $("log").replaceChildren();
-  chat?.messages.forEach(bubble);
-  if (!chat) $("log").append(el("p", "Ask a question, or add a file below."));
+
+async function sendMessage(message) {
+
+    if (!message.trim()) return;
+
+    addMessage("user", message);
+
+    const loading = document.createElement("p");
+    loading.textContent = "DocAgent is thinking...";
+    loading.id = "chatLoading";
+
+    chatMessages.append(loading);
+
+    try {
+
+        const response = await api("/chat", {
+            method: "POST",
+            body: {
+                message: message,
+                session_id: currentSessionId
+            }
+        });
+
+        currentSessionId = response.session_id;
+
+        loading.remove();
+
+        addMessage(
+            "assistant",
+            response.content,
+            response.sources || []
+        );
+
+    } catch (error) {
+
+        loading.remove();
+
+        addMessage(
+            "assistant",
+            "Sorry, something went wrong: " + error.message
+        );
+    }
 }
-async function refresh(first) {
-  const chats = await api("/sessions");
-  $("sessions").replaceChildren(...chats.map((c) => {
-    const b = el("button", c.title, "session");
-    b.onclick = () => open(c);
-    return b;
-  }));
-  if (first) open(chats.find((c) => c.id === session));
+
+if (chatForm && chatInput && chatMessages) {
+
+    chatForm.addEventListener("submit", async (event) => {
+
+        event.preventDefault();
+
+        const message = chatInput.value.trim();
+
+        if (!message) return;
+
+        chatInput.value = "";
+
+        await sendMessage(message);
+
+    });
 }
-$("new").onclick = () => open();
-$("form").onsubmit = async (e) => {
-  e.preventDefault();
-  const message = $("q").value.trim();
-  if (!message) return;
-  if (!session) $("log").replaceChildren();
-  bubble({ role: "user", content: message });
-  const wait = bubble({ role: "assistant", content: "" });
-  wait.append(el("span", "", "spinner-border spinner-border-sm"));
-  $("q").value = ""; $("send").disabled = true;
-  try {
-    const r = await api("/chat", { method: "POST", body: { session_id: session, message } });
-    session = r.session_id;
-    bubble(r);
-    await refresh();
-  } catch (err) { bubble({ role: "assistant", content: "Couldn't get an answer: " + err.message }); }
-  finally { wait.remove(); $("send").disabled = false; }
-};
-$("file").onchange = async () => {
-  try { $("msg").textContent = await upload($("file")); }
-  catch (err) { $("msg").textContent = err.message; }
-};
-refresh(true);
