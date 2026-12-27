@@ -1,0 +1,11 @@
+2026-12-27 11:56:28,828 INFO [backend.main] Agentic AI App started (development)
+2026-12-27 12:07:15,955 ERROR [fastapi] Form data requires "python-multipart" to be installed. 
+You can install "python-multipart" with: 
+
+pip install python-multipart
+
+2026-12-27 12:07:18,195 ERROR [fastapi] Form data requires "python-multipart" to be installed. 
+You can install "python-multipart" with: 
+
+pip install python-multipart
+
