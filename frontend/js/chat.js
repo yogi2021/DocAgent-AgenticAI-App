@@ -22,11 +22,15 @@ const statusMessage = document.getElementById("msg");
 
 function addMessage(role, content, sources = []) {
 
+    if (!chatLog) return;
+
     const wrapper = document.createElement("div");
     wrapper.className = `message ${role} mb-3`;
 
     const heading = document.createElement("strong");
-    heading.textContent = role === "user" ? "You" : "DocAgent";
+
+    heading.textContent =
+        role === "user" ? "You" : "DocAgent";
 
     const messageText = document.createElement("p");
     messageText.textContent = content;
@@ -34,6 +38,7 @@ function addMessage(role, content, sources = []) {
     wrapper.appendChild(heading);
     wrapper.appendChild(messageText);
 
+    // Display document sources
     if (sources.length > 0) {
 
         const sourceText = document.createElement("small");
@@ -68,7 +73,9 @@ async function sendMessage(message) {
 
     chatLog.appendChild(loading);
 
-    sendButton.disabled = true;
+    if (sendButton) {
+        sendButton.disabled = true;
+    }
 
     try {
 
@@ -90,7 +97,7 @@ async function sendMessage(message) {
             response.sources || []
         );
 
-        loadSessions();
+        await loadSessions();
 
     } catch (error) {
 
@@ -103,8 +110,13 @@ async function sendMessage(message) {
 
     } finally {
 
-        sendButton.disabled = false;
-        chatInput.focus();
+        if (sendButton) {
+            sendButton.disabled = false;
+        }
+
+        if (chatInput) {
+            chatInput.focus();
+        }
 
     }
 }
@@ -151,7 +163,10 @@ if (newChatButton) {
         `;
 
         chatInput.value = "";
-        statusMessage.textContent = "";
+
+        if (statusMessage) {
+            statusMessage.textContent = "";
+        }
 
         chatInput.focus();
 
@@ -190,10 +205,14 @@ async function loadSessions() {
             const button = document.createElement("button");
 
             button.type = "button";
-            button.className = "btn btn-light w-100 text-start mb-2";
+
+            button.className =
+                "btn btn-light w-100 text-start mb-2";
 
             button.textContent =
-                session.title || session.name || "Chat session";
+                session.title ||
+                session.name ||
+                `Chat ${session.id}`;
 
             button.addEventListener("click", () => {
 
@@ -230,30 +249,24 @@ if (fileInput) {
 
     fileInput.addEventListener("change", async () => {
 
-        const file = fileInput.files[0];
-
-        if (!file) return;
-
-        statusMessage.textContent = "Uploading document...";
+        if (!fileInput.files.length) return;
 
         try {
 
-            const response = await upload(fileInput);
-
-            statusMessage.textContent =
-                response.message || "Document uploaded successfully!";
+            // Function comes from upload.js
+            await handleDocumentUpload(
+                fileInput,
+                statusMessage
+            );
 
             addMessage(
                 "assistant",
                 "Your document has been uploaded successfully. You can now ask questions about it."
             );
 
-            fileInput.value = "";
-
         } catch (error) {
 
-            statusMessage.textContent =
-                "Upload failed: " + error.message;
+            console.error("Upload error:", error);
 
         }
 
@@ -266,8 +279,4 @@ if (fileInput) {
    Initial Load
 ===================================== */
 
-document.addEventListener("DOMContentLoaded", () => {
-
-    loadSessions();
-
-});
+loadSessions();
