@@ -1,20 +1,421 @@
-:root{--ink:#14303a;--teal:#0f6b6e;--paper:#f5f8f8;--mark:#ffe58a;--line:#d5e0e1}
-body{font-family:"IBM Plex Sans",system-ui,sans-serif;background:var(--paper);color:var(--ink);margin:0}
-h1{font-size:1.6rem;font-weight:600;margin-bottom:1.25rem}h2{font-size:1.1rem}
-.btn-primary{--bs-btn-bg:var(--teal);--bs-btn-border-color:var(--teal);--bs-btn-hover-bg:var(--ink);--bs-btn-active-bg:var(--ink);--bs-btn-disabled-bg:var(--teal)}
-nav{position:fixed;inset:0 auto 0 0;width:200px;background:var(--ink);padding:1rem;display:flex;flex-direction:column;gap:.25rem}
-nav a{color:#fff;text-decoration:none;padding:.5rem .75rem;border-radius:4px}
-nav a.on,nav a:hover{background:var(--teal)}
-main{margin-left:200px;padding:2rem}
-[data-page=login] main{margin:10vh auto;max-width:360px}
-.narrow{max-width:480px}
-.stats{display:flex;flex-wrap:wrap;border-block:1px solid var(--line);margin-bottom:1.5rem}
-.stats div{padding:1rem 2rem 1rem 0;min-width:160px}.stats b{display:block;font-size:2rem}
-.chat{display:grid;grid-template-columns:200px 1fr;gap:1rem}
-#log{height:58vh;overflow-y:auto;background:#fff;border:1px solid var(--line);padding:1rem;margin-bottom:.5rem}
-.bubble{max-width:75ch;margin-bottom:1rem;white-space:pre-wrap}
-.bubble.user{margin-left:auto;width:fit-content;background:var(--teal);color:#fff;padding:.5rem .75rem;border-radius:8px}
-.cite{display:inline-block;background:var(--mark);font-size:.8rem;padding:0 .4rem;margin:.25rem .25rem 0 0}
-.session{display:block;width:100%;text-align:left;border:0;background:none;padding:.4rem;border-bottom:1px solid var(--line)}
-.bar{background:var(--teal);height:.8rem;margin-bottom:.8rem}
-@media(max-width:720px){nav{position:static;width:auto;flex-direction:row;flex-wrap:wrap}main{margin:0;padding:1rem}.chat{grid-template-columns:1fr}}
+
+/* =====================================
+   DocAgent - Global Styles
+===================================== */
+
+:root {
+    --ink: #14303a;
+    --teal: #0f6b6e;
+    --paper: #f5f8f8;
+    --mark: #ffe58a;
+    --line: #d5e0e1;
+    --white: #ffffff;
+    --muted: #6c757d;
+    --danger: #dc3545;
+    --shadow: 0 4px 15px rgba(20, 48, 58, 0.06);
+}
+
+
+/* =====================================
+   Global
+===================================== */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    margin: 0;
+    min-height: 100vh;
+}
+
+h1 {
+    font-size: 1.6rem;
+    font-weight: 600;
+    margin-bottom: 1.25rem;
+}
+
+h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+p {
+    line-height: 1.6;
+}
+
+a {
+    transition: 0.2s ease;
+}
+
+
+/* =====================================
+   Buttons
+===================================== */
+
+.btn-primary {
+    --bs-btn-bg: var(--teal);
+    --bs-btn-border-color: var(--teal);
+    --bs-btn-hover-bg: var(--ink);
+    --bs-btn-hover-border-color: var(--ink);
+    --bs-btn-active-bg: var(--ink);
+    --bs-btn-disabled-bg: var(--teal);
+}
+
+.btn {
+    border-radius: 6px;
+    font-weight: 500;
+}
+
+
+/* =====================================
+   Navigation
+===================================== */
+
+nav.docagent-nav {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: 200px;
+    background: var(--ink);
+    padding: 1.25rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    z-index: 1000;
+    overflow-y: auto;
+}
+
+nav.docagent-nav a {
+    color: var(--white);
+    text-decoration: none;
+    padding: 0.65rem 0.75rem;
+    border-radius: 5px;
+    font-size: 0.95rem;
+}
+
+nav.docagent-nav a.on,
+nav.docagent-nav a:hover {
+    background: var(--teal);
+}
+
+nav.docagent-nav button {
+    margin-top: auto;
+}
+
+
+/* =====================================
+   Main Content
+===================================== */
+
+main {
+    margin-left: 200px;
+    padding: 2rem;
+}
+
+.card {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+}
+
+.narrow {
+    max-width: 480px;
+}
+
+
+/* =====================================
+   Dashboard
+===================================== */
+
+.stats {
+    display: flex;
+    flex-wrap: wrap;
+    border-block: 1px solid var(--line);
+    margin-bottom: 1.5rem;
+}
+
+.stats div {
+    padding: 1rem 2rem 1rem 0;
+    min-width: 160px;
+}
+
+.stats b {
+    display: block;
+    font-size: 2rem;
+}
+
+#totalDocuments,
+#totalSessions,
+#totalMessages {
+    font-size: 2rem;
+    color: var(--teal);
+}
+
+
+/* =====================================
+   Login Page
+===================================== */
+
+body[data-page="login"] {
+    background: var(--paper);
+}
+
+body[data-page="login"] main {
+    margin: 0 auto;
+    padding: 1rem;
+    max-width: 100%;
+}
+
+body[data-page="login"] .card {
+    border-radius: 12px;
+}
+
+body[data-page="login"] input {
+    padding: 0.7rem;
+}
+
+
+/* =====================================
+   Chat Layout
+===================================== */
+
+.chat {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 1rem;
+}
+
+.chat-sidebar {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1rem;
+}
+
+.chat-section {
+    min-width: 0;
+}
+
+.chat-header {
+    padding: 0.5rem 0;
+}
+
+
+/* =====================================
+   Chat Messages
+===================================== */
+
+#log {
+    height: 58vh;
+    min-height: 300px;
+    overflow-y: auto;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.message {
+    max-width: 75ch;
+    margin-bottom: 1rem;
+    padding: 0.75rem;
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+}
+
+.message p {
+    margin: 0.4rem 0 0;
+    white-space: pre-wrap;
+}
+
+.message.user {
+    margin-left: auto;
+    width: fit-content;
+    background: var(--teal);
+    color: var(--white);
+}
+
+.message.assistant {
+    background: #edf3f3;
+    color: var(--ink);
+}
+
+.bubble {
+    max-width: 75ch;
+    margin-bottom: 1rem;
+    white-space: pre-wrap;
+}
+
+.bubble.user {
+    margin-left: auto;
+    width: fit-content;
+    background: var(--teal);
+    color: var(--white);
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+}
+
+.cite {
+    display: inline-block;
+    background: var(--mark);
+    font-size: 0.8rem;
+    padding: 0 0.4rem;
+    margin: 0.25rem;
+}
+
+
+/* =====================================
+   Chat Input
+===================================== */
+
+#form {
+    display: flex;
+}
+
+#q {
+    min-height: 45px;
+}
+
+#send {
+    min-width: 75px;
+}
+
+#msg {
+    min-height: 20px;
+}
+
+
+/* =====================================
+   Recent Sessions
+===================================== */
+
+.session {
+    display: block;
+    width: 100%;
+    text-align: left;
+    border: 0;
+    background: none;
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+}
+
+.session:hover {
+    background: #edf3f3;
+}
+
+
+/* =====================================
+   Documents Table
+===================================== */
+
+.table {
+    margin-bottom: 0;
+}
+
+.table th {
+    color: var(--ink);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.table td {
+    vertical-align: middle;
+}
+
+.table tbody tr:hover {
+    background: #f1f7f7;
+}
+
+#documentsMsg {
+    color: var(--muted);
+}
+
+
+/* =====================================
+   Upload Section
+===================================== */
+
+input[type="file"] {
+    cursor: pointer;
+}
+
+.form-control {
+    border-color: var(--line);
+    border-radius: 6px;
+}
+
+.form-control:focus {
+    border-color: var(--teal);
+    box-shadow: 0 0 0 0.2rem rgba(15, 107, 110, 0.12);
+}
+
+
+/* =====================================
+   Analytics
+===================================== */
+
+.bar {
+    background: var(--teal);
+    height: 0.8rem;
+    margin-bottom: 0.8rem;
+    border-radius: 5px;
+}
+
+
+/* =====================================
+   Responsive Design
+===================================== */
+
+@media (max-width: 720px) {
+
+    nav.docagent-nav {
+        position: static;
+        width: 100%;
+        flex-direction: row;
+        flex-wrap: wrap;
+        padding: 0.75rem;
+    }
+
+    nav.docagent-nav button {
+        margin-top: 0;
+    }
+
+    main {
+        margin: 0;
+        padding: 1rem;
+    }
+
+    .chat {
+        grid-template-columns: 1fr;
+    }
+
+    #log {
+        height: 50vh;
+    }
+
+}
+
+@media (max-width: 480px) {
+
+    h1 {
+        font-size: 1.4rem;
+    }
+
+    .card-body {
+        padding: 1rem;
+    }
+
+    #form {
+        flex-wrap: nowrap;
+    }
+
+    #send {
+        min-width: 60px;
+    }
+
+}

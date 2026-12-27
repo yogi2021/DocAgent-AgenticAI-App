@@ -4,13 +4,51 @@
 ===================================== */
 
 // HTML Elements
-const documentsContainer =
-    document.getElementById("documentsList") ||
-    document.getElementById("documentList") ||
-    document.getElementById("documents");
+const documentsTable = document.getElementById("rows");
 
 const documentsStatus =
     document.getElementById("documentsMsg");
+
+const refreshButton =
+    document.getElementById("refreshDocuments");
+
+
+/* =====================================
+   Format File Size
+===================================== */
+
+function formatFileSize(bytes) {
+
+    if (!bytes || bytes <= 0) {
+        return "Unknown";
+    }
+
+    if (bytes < 1024) {
+        return bytes + " B";
+    }
+
+    if (bytes < 1024 * 1024) {
+        return (bytes / 1024).toFixed(2) + " KB";
+    }
+
+    return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+
+}
+
+
+/* =====================================
+   Get File Type
+===================================== */
+
+function getFileType(filename) {
+
+    if (!filename || !filename.includes(".")) {
+        return "Unknown";
+    }
+
+    return filename.split(".").pop().toUpperCase();
+
+}
 
 
 /* =====================================
@@ -19,10 +57,15 @@ const documentsStatus =
 
 async function loadDocuments() {
 
-    if (!documentsContainer) return;
+    if (!documentsTable) return;
 
-    documentsContainer.innerHTML =
-        '<p class="text-muted">Loading documents...</p>';
+    documentsTable.innerHTML = `
+        <tr>
+            <td colspan="4" class="text-center text-muted">
+                Loading documents...
+            </td>
+        </tr>
+    `;
 
     try {
 
@@ -32,56 +75,54 @@ async function loadDocuments() {
             ? response
             : response.documents || [];
 
-        documentsContainer.innerHTML = "";
+        documentsTable.innerHTML = "";
 
         if (documents.length === 0) {
 
-            documentsContainer.innerHTML = `
-                <p class="text-muted text-center py-4">
-                    No documents uploaded yet.
-                </p>
+            documentsTable.innerHTML = `
+                <tr>
+                    <td colspan="4" class="text-center text-muted py-4">
+                        No documents uploaded yet.
+                    </td>
+                </tr>
             `;
+
+            if (documentsStatus) {
+                documentsStatus.textContent = "";
+            }
 
             return;
         }
 
-        documents.forEach((document) => {
+        documents.forEach((doc) => {
 
-            const card = document.createElement("div");
+            const row = document.createElement("tr");
 
-            card.className =
-                "card mb-3 shadow-sm";
+            // Document Name
+            const nameCell = document.createElement("td");
 
-            const body = document.createElement("div");
+            nameCell.textContent =
+                doc.filename || doc.name || "Untitled document";
 
-            body.className =
-                "card-body d-flex justify-content-between align-items-center flex-wrap gap-2";
 
-            const details = document.createElement("div");
+            // File Type
+            const typeCell = document.createElement("td");
 
-            const title = document.createElement("h6");
+            typeCell.textContent =
+                doc.file_type || getFileType(doc.filename || doc.name);
 
-            title.className = "mb-1 fw-semibold";
 
-            title.textContent =
-                document.filename ||
-                document.name ||
-                "Untitled document";
+            // File Size
+            const sizeCell = document.createElement("td");
 
-            const date = document.createElement("small");
+            sizeCell.textContent =
+                formatFileSize(doc.size);
 
-            date.className = "text-muted";
 
-            date.textContent =
-                document.uploaded_at
-                    ? "Uploaded: " + document.uploaded_at
-                    : "Uploaded document";
+            // Action
+            const actionCell = document.createElement("td");
 
-            details.appendChild(title);
-            details.appendChild(date);
-
-            const deleteButton =
-                document.createElement("button");
+            const deleteButton = document.createElement("button");
 
             deleteButton.type = "button";
 
@@ -92,29 +133,39 @@ async function loadDocuments() {
 
             deleteButton.addEventListener("click", async () => {
 
-                await deleteDocument(
-                    document.id,
-                    deleteButton
-                );
+                await deleteDocument(doc.id, deleteButton);
 
             });
 
-            body.appendChild(details);
-            body.appendChild(deleteButton);
+            actionCell.appendChild(deleteButton);
 
-            card.appendChild(body);
+            row.appendChild(nameCell);
+            row.appendChild(typeCell);
+            row.appendChild(sizeCell);
+            row.appendChild(actionCell);
 
-            documentsContainer.appendChild(card);
+            documentsTable.appendChild(row);
 
         });
 
+        if (documentsStatus) {
+            documentsStatus.textContent =
+                `${documents.length} document(s) found.`;
+        }
+
     } catch (error) {
 
-        documentsContainer.innerHTML = `
-            <p class="text-danger">
-                Unable to load documents: ${error.message}
-            </p>
+        documentsTable.innerHTML = `
+            <tr>
+                <td colspan="4" class="text-center text-danger py-4">
+                    Unable to load documents.
+                </td>
+            </tr>
         `;
+
+        if (documentsStatus) {
+            documentsStatus.textContent = error.message;
+        }
 
     }
 
@@ -127,9 +178,16 @@ async function loadDocuments() {
 
 async function deleteDocument(documentId, button) {
 
-    if (!confirm("Are you sure you want to delete this document?")) {
+    if (!documentId) {
+        alert("Document ID not found.");
         return;
     }
+
+    const confirmed = confirm(
+        "Are you sure you want to delete this document?"
+    );
+
+    if (!confirmed) return;
 
     button.disabled = true;
     button.textContent = "Deleting...";
@@ -166,11 +224,22 @@ async function deleteDocument(documentId, button) {
 
 
 /* =====================================
+   Refresh Documents
+===================================== */
+
+if (refreshButton) {
+
+    refreshButton.addEventListener("click", () => {
+
+        loadDocuments();
+
+    });
+
+}
+
+
+/* =====================================
    Initial Load
 ===================================== */
 
-document.addEventListener("DOMContentLoaded", () => {
-
-    loadDocuments();
-
-});
+loadDocuments();

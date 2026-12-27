@@ -4,11 +4,15 @@
 ===================================== */
 
 // HTML Elements
-const loginForm = document.getElementById("loginForm");
+const loginForm = document.getElementById("form");
+
 const emailInput = document.getElementById("email");
+
 const passwordInput = document.getElementById("password");
+
 const loginButton = document.getElementById("loginBtn");
-const loginMessage = document.getElementById("loginMsg");
+
+const loginMessage = document.getElementById("msg");
 
 
 /* =====================================
@@ -17,34 +21,30 @@ const loginMessage = document.getElementById("loginMsg");
 
 async function loginUser(email, password) {
 
-    try {
+    const response = await api("/auth/login", {
+        method: "POST",
 
-        const response = await api("/auth/login", {
-            method: "POST",
-            body: {
-                email: email,
-                password: password
-            }
-        });
-
-        if (!response.access_token) {
-            throw new Error("Login token not received.");
+        body: {
+            email: email,
+            password: password
         }
+    });
 
-        // Save authentication token
-        localStorage.setItem(
-            "docagent_token",
-            response.access_token
-        );
+    // Check authentication token
+    if (!response.access_token) {
 
-        // Redirect after successful login
-        window.location.href = "chat.html";
-
-    } catch (error) {
-
-        throw error;
+        throw new Error("Login token not received.");
 
     }
+
+    // Save authentication token
+    localStorage.setItem(
+        "docagent_token",
+        response.access_token
+    );
+
+    // Redirect to chat page
+    window.location.href = "chat.html";
 
 }
 
@@ -60,17 +60,22 @@ if (loginForm) {
         event.preventDefault();
 
         const email = emailInput.value.trim();
+
         const password = passwordInput.value;
 
+        // Validate inputs
         if (!email || !password) {
 
             loginMessage.textContent =
                 "Please enter email and password.";
 
             return;
+
         }
 
+        // Disable button
         loginButton.disabled = true;
+
         loginButton.textContent = "Logging in...";
 
         loginMessage.textContent = "";
@@ -85,7 +90,8 @@ if (loginForm) {
                 "Login failed: " + error.message;
 
             loginButton.disabled = false;
-            loginButton.textContent = "Login";
+
+            loginButton.textContent = "Sign In";
 
         }
 
