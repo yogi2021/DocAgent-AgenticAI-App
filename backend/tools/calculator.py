@@ -2,6 +2,7 @@
 """DocAgent - Safe Calculator Tool."""
 
 import ast
+import math
 import operator
 
 
@@ -17,22 +18,32 @@ class CalculatorTool:
         ast.Mod: operator.mod,
         ast.Pow: operator.pow,
         ast.USub: operator.neg,
-        ast.UAdd: operator.pos
+        ast.UAdd: operator.pos,
     }
 
     def calculate(self, expression: str) -> float:
-        """Evaluate a mathematical expression safely."""
+        """Safely evaluate a mathematical expression."""
+
+        if not isinstance(expression, str):
+            raise ValueError("Expression must be text.")
+
+        expression = expression.strip()
+
+        if not expression:
+            raise ValueError("Expression cannot be empty.")
+
+        if len(expression) > 200:
+            raise ValueError("Expression is too long.")
 
         try:
-            if len(expression) > 200:
-                raise ValueError("Expression is too long.")
-
             tree = ast.parse(expression, mode="eval")
-
             result = self._evaluate(tree.body)
 
             if isinstance(result, bool):
                 raise ValueError("Invalid mathematical expression.")
+
+            if not math.isfinite(result):
+                raise ValueError("Result must be finite.")
 
             return result
 
@@ -42,16 +53,15 @@ class CalculatorTool:
             ) from exc
 
     def _evaluate(self, node):
+        """Evaluate only permitted AST nodes."""
 
         if isinstance(node, ast.Constant):
-
             if type(node.value) in (int, float):
                 return node.value
 
             raise ValueError("Only numbers are allowed.")
 
         if isinstance(node, ast.BinOp):
-
             operation = self.OPERATORS.get(type(node.op))
 
             if operation is None:
@@ -65,20 +75,20 @@ class CalculatorTool:
 
             result = operation(left, right)
 
-            if isinstance(result, (int, float)) and abs(result) > 1e100:
+            if not math.isfinite(result):
+                raise ValueError("Invalid calculation result.")
+
+            if abs(result) > 1e100:
                 raise ValueError("Result is too large.")
 
             return result
 
         if isinstance(node, ast.UnaryOp):
-
             operation = self.OPERATORS.get(type(node.op))
 
             if operation is None:
                 raise ValueError("Unsupported operator.")
 
-            return operation(
-                self._evaluate(node.operand)
-            )
+            return operation(self._evaluate(node.operand))
 
         raise ValueError("Unsupported mathematical expression.")

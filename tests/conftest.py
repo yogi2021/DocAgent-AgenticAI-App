@@ -1,8 +1,6 @@
-
 """DocAgent - Pytest Configuration."""
 
 import os
-
 
 # Test environment configuration
 os.environ.setdefault(

@@ -6,8 +6,17 @@ from backend.schemas.chat import (
     ChatSessionResponse,
 )
 
+from backend.schemas.document import (
+    DocumentResponse,
+    DocumentUploadResponse,
+    DocumentDeleteResponse,
+)
+
 __all__ = [
     "ChatRequest",
     "ChatMessageResponse",
     "ChatSessionResponse",
+    "DocumentResponse",
+    "DocumentUploadResponse",
+    "DocumentDeleteResponse",
 ]
