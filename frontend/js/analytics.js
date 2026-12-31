@@ -32,29 +32,44 @@ async function loadAnalytics() {
         // Fetch analytics from FastAPI backend
         const data = await api("/analytics");
 
-        const documents = Number(data.total_documents || 0);
-        const sessions = Number(data.total_sessions || 0);
-        const messages = Number(data.total_messages || 0);
+        if (!data || typeof data !== "object") {
+            throw new Error("Invalid analytics response.");
+        }
+
+        const documents = Math.max(
+            0,
+            Number(data.total_documents) || 0
+        );
+
+        const sessions = Math.max(
+            0,
+            Number(data.total_sessions) || 0
+        );
+
+        const messages = Math.max(
+            0,
+            Number(data.total_messages) || 0
+        );
 
 
         // Update statistics
         if (totalDocuments) {
-            totalDocuments.textContent = documents;
+            totalDocuments.textContent = documents.toLocaleString();
         }
 
         if (totalSessions) {
-            totalSessions.textContent = sessions;
+            totalSessions.textContent = sessions.toLocaleString();
         }
 
         if (totalMessages) {
-            totalMessages.textContent = messages;
+            totalMessages.textContent = messages.toLocaleString();
         }
 
 
-        // Clear previous bars
+        // Display activity bars
         if (barsContainer) {
 
-            barsContainer.innerHTML = "";
+            barsContainer.replaceChildren();
 
             const statistics = [
                 {
@@ -76,50 +91,42 @@ async function loadAnalytics() {
                 ...statistics.map(item => item.value)
             );
 
-
-            // Display activity bars
             statistics.forEach(item => {
 
                 const wrapper = document.createElement("div");
-
                 wrapper.className = "mb-3";
 
-
+                // Label and count
                 const label = document.createElement("div");
-
                 label.className =
                     "d-flex justify-content-between mb-1";
 
                 const name = document.createElement("span");
-
                 name.textContent = item.name;
 
                 const count = document.createElement("strong");
-
-                count.textContent = item.value;
+                count.textContent = item.value.toLocaleString();
 
                 label.append(name, count);
 
-
+                // Progress track
                 const track = document.createElement("div");
-
                 track.className = "bg-light rounded";
-
                 track.style.height = "12px";
+                track.style.overflow = "hidden";
 
-
+                // Progress bar
                 const bar = document.createElement("div");
-
                 bar.className = "bar rounded";
 
-                bar.style.width =
-                    (item.value / maxValue) * 100 + "%";
+                const percentage =
+                    (item.value / maxValue) * 100;
 
+                bar.style.width = `${percentage}%`;
+                bar.style.height = "12px";
                 bar.style.maxWidth = "100%";
 
-
                 track.appendChild(bar);
-
                 wrapper.append(label, track);
 
                 barsContainer.appendChild(wrapper);
@@ -129,38 +136,32 @@ async function loadAnalytics() {
         }
 
 
+        // Success message
         if (analyticsStatus) {
-
             analyticsStatus.textContent =
                 "Analytics loaded successfully.";
 
             analyticsStatus.className =
                 "small text-success mt-3";
-
         }
 
     } catch (error) {
 
-        console.error(
-            "Analytics loading failed:",
-            error
-        );
+        console.error("Analytics loading failed:", error);
 
         if (analyticsStatus) {
-
             analyticsStatus.textContent =
                 "Unable to load analytics: " + error.message;
 
             analyticsStatus.className =
                 "small text-danger mt-3";
-
         }
 
         if (barsContainer) {
+            barsContainer.replaceChildren();
 
             barsContainer.textContent =
                 "Analytics data is currently unavailable.";
-
         }
 
     }
@@ -172,7 +173,4 @@ async function loadAnalytics() {
    Initial Load
 ===================================== */
 
-document.addEventListener(
-    "DOMContentLoaded",
-    loadAnalytics
-);
+loadAnalytics();

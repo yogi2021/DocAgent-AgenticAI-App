@@ -1,80 +1,163 @@
+
+/* =====================================
+   DocAgent - Chat History Module
+===================================== */
+
+const historyRows = $("rows");
+const historyMessage = $("historyMsg");
+const refreshHistoryButton = $("refreshHistory");
+
+
+/* =====================================
+   Load Chat History
+===================================== */
+
 async function loadChatHistory() {
-    const rows = $("rows");
-    const historyMsg = $("historyMsg");
-    const refreshButton = $("refreshHistory");
+
+    if (!historyRows) return;
+
+    if (historyMessage) {
+        historyMessage.textContent = "Loading chat history...";
+        historyMessage.className = "text-muted small";
+    }
+
+    if (refreshHistoryButton) {
+        refreshHistoryButton.disabled = true;
+    }
 
     try {
-        if (historyMsg) {
-            historyMsg.textContent = "Loading chat history...";
-        }
 
-        const chats = await api("/sessions");
+        const response = await api("/sessions");
 
-        rows.replaceChildren();
+        const chats = Array.isArray(response)
+            ? response
+            : response?.sessions || [];
 
-        if (!chats || chats.length === 0) {
+        historyRows.replaceChildren();
+
+        if (chats.length === 0) {
+
             const tr = el("tr");
-            const td = el("td", "No conversations yet. Start one from Chat.");
-            td.colSpan = 4;
-            tr.append(td);
-            rows.append(tr);
+            const td = el(
+                "td",
+                "No conversations yet. Start one from Chat."
+            );
 
-            if (historyMsg) {
-                historyMsg.textContent = "No chat history found.";
+            td.colSpan = 4;
+            td.className = "text-center text-muted py-4";
+
+            tr.appendChild(td);
+            historyRows.appendChild(tr);
+
+            if (historyMessage) {
+                historyMessage.textContent = "No chat history found.";
             }
+
             return;
         }
 
         chats.forEach((chat) => {
+
             const tr = el("tr");
 
             // Conversation title
-            tr.append(el("td", chat.title || "Untitled Chat"));
+            tr.appendChild(
+                el("td", chat.title || "Untitled Chat")
+            );
 
             // Message count
             const messageCount = Array.isArray(chat.messages)
                 ? chat.messages.length
                 : 0;
 
-            tr.append(el("td", String(messageCount)));
+            tr.appendChild(
+                el("td", String(messageCount))
+            );
 
             // Date
-            const date = chat.created_at
-                ? new Date(chat.created_at).toLocaleDateString()
-                : "N/A";
+            let formattedDate = "N/A";
 
-            tr.append(el("td", date));
+            if (chat.created_at) {
 
-            // Open chat link
+                const date = new Date(chat.created_at);
+
+                if (!Number.isNaN(date.getTime())) {
+                    formattedDate = date.toLocaleString();
+                }
+            }
+
+            tr.appendChild(
+                el("td", formattedDate)
+            );
+
+            // Open Chat
             const link = el("a", "Open Chat");
-            link.href = `chat.html?session_id=${chat.id}`;
+
+            link.href =
+                `chat.html?session_id=${encodeURIComponent(chat.id)}`;
 
             const actionCell = el("td");
-            actionCell.append(link);
-            tr.append(actionCell);
 
-            rows.append(tr);
+            actionCell.appendChild(link);
+            tr.appendChild(actionCell);
+
+            historyRows.appendChild(tr);
+
         });
 
-        if (historyMsg) {
-            historyMsg.textContent = `${chats.length} conversation(s) found.`;
+        if (historyMessage) {
+            historyMessage.textContent =
+                `${chats.length} conversation(s) found.`;
+
+            historyMessage.className = "text-success small";
         }
 
     } catch (error) {
+
         console.error("History loading error:", error);
 
-        if (historyMsg) {
-            historyMsg.textContent = "Unable to load chat history.";
+        historyRows.replaceChildren();
+
+        const tr = el("tr");
+        const td = el("td", "Unable to load chat history.");
+
+        td.colSpan = 4;
+        td.className = "text-center text-danger py-4";
+
+        tr.appendChild(td);
+        historyRows.appendChild(tr);
+
+        if (historyMessage) {
+            historyMessage.textContent = error.message;
+            historyMessage.className = "text-danger small";
         }
+
+    } finally {
+
+        if (refreshHistoryButton) {
+            refreshHistoryButton.disabled = false;
+        }
+
     }
 }
 
-// Refresh button
-const refreshButton = $("refreshHistory");
 
-if (refreshButton) {
-    refreshButton.addEventListener("click", loadChatHistory);
+/* =====================================
+   Refresh History
+===================================== */
+
+if (refreshHistoryButton) {
+
+    refreshHistoryButton.addEventListener(
+        "click",
+        loadChatHistory
+    );
+
 }
 
-// Load history when page opens
+
+/* =====================================
+   Initial Load
+===================================== */
+
 loadChatHistory();

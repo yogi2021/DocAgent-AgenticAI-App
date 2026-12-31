@@ -5,12 +5,8 @@
 
 // HTML Elements
 const documentsTable = document.getElementById("rows");
-
-const documentsStatus =
-    document.getElementById("documentsMsg");
-
-const refreshButton =
-    document.getElementById("refreshDocuments");
+const documentsStatus = document.getElementById("documentsMsg");
+const refreshButton = document.getElementById("refreshDocuments");
 
 
 /* =====================================
@@ -18,21 +14,21 @@ const refreshButton =
 ===================================== */
 
 function formatFileSize(bytes) {
+    const size = Number(bytes);
 
-    if (!bytes || bytes <= 0) {
+    if (!Number.isFinite(size) || size < 0) {
         return "Unknown";
     }
 
-    if (bytes < 1024) {
-        return bytes + " B";
+    if (size < 1024) {
+        return size + " B";
     }
 
-    if (bytes < 1024 * 1024) {
-        return (bytes / 1024).toFixed(2) + " KB";
+    if (size < 1024 * 1024) {
+        return (size / 1024).toFixed(2) + " KB";
     }
 
-    return (bytes / (1024 * 1024)).toFixed(2) + " MB";
-
+    return (size / (1024 * 1024)).toFixed(2) + " MB";
 }
 
 
@@ -41,13 +37,11 @@ function formatFileSize(bytes) {
 ===================================== */
 
 function getFileType(filename) {
-
     if (!filename || !filename.includes(".")) {
         return "Unknown";
     }
 
     return filename.split(".").pop().toUpperCase();
-
 }
 
 
@@ -56,36 +50,39 @@ function getFileType(filename) {
 ===================================== */
 
 async function loadDocuments() {
-
     if (!documentsTable) return;
 
-    documentsTable.innerHTML = `
-        <tr>
-            <td colspan="4" class="text-center text-muted">
-                Loading documents...
-            </td>
-        </tr>
-    `;
+    documentsTable.replaceChildren();
+
+    const loadingRow = document.createElement("tr");
+    const loadingCell = document.createElement("td");
+
+    loadingCell.colSpan = 4;
+    loadingCell.className = "text-center text-muted";
+    loadingCell.textContent = "Loading documents...";
+
+    loadingRow.appendChild(loadingCell);
+    documentsTable.appendChild(loadingRow);
 
     try {
-
         const response = await api("/documents");
 
         const documents = Array.isArray(response)
             ? response
-            : response.documents || [];
+            : response?.documents || [];
 
-        documentsTable.innerHTML = "";
+        documentsTable.replaceChildren();
 
         if (documents.length === 0) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
 
-            documentsTable.innerHTML = `
-                <tr>
-                    <td colspan="4" class="text-center text-muted py-4">
-                        No documents uploaded yet.
-                    </td>
-                </tr>
-            `;
+            cell.colSpan = 4;
+            cell.className = "text-center text-muted py-4";
+            cell.textContent = "No documents uploaded yet.";
+
+            row.appendChild(cell);
+            documentsTable.appendChild(row);
 
             if (documentsStatus) {
                 documentsStatus.textContent = "";
@@ -95,29 +92,22 @@ async function loadDocuments() {
         }
 
         documents.forEach((doc) => {
-
             const row = document.createElement("tr");
+
+            const filename = doc.filename || doc.name || "Untitled document";
 
             // Document Name
             const nameCell = document.createElement("td");
-
-            nameCell.textContent =
-                doc.filename || doc.name || "Untitled document";
-
+            nameCell.textContent = filename;
 
             // File Type
             const typeCell = document.createElement("td");
-
             typeCell.textContent =
-                doc.file_type || getFileType(doc.filename || doc.name);
-
+                doc.file_type || getFileType(filename);
 
             // File Size
             const sizeCell = document.createElement("td");
-
-            sizeCell.textContent =
-                formatFileSize(doc.size);
-
+            sizeCell.textContent = formatFileSize(doc.size);
 
             // Action
             const actionCell = document.createElement("td");
@@ -125,27 +115,23 @@ async function loadDocuments() {
             const deleteButton = document.createElement("button");
 
             deleteButton.type = "button";
-
-            deleteButton.className =
-                "btn btn-outline-danger btn-sm";
-
+            deleteButton.className = "btn btn-outline-danger btn-sm";
             deleteButton.textContent = "Delete";
 
             deleteButton.addEventListener("click", async () => {
-
                 await deleteDocument(doc.id, deleteButton);
-
             });
 
             actionCell.appendChild(deleteButton);
 
-            row.appendChild(nameCell);
-            row.appendChild(typeCell);
-            row.appendChild(sizeCell);
-            row.appendChild(actionCell);
+            row.append(
+                nameCell,
+                typeCell,
+                sizeCell,
+                actionCell
+            );
 
             documentsTable.appendChild(row);
-
         });
 
         if (documentsStatus) {
@@ -154,21 +140,22 @@ async function loadDocuments() {
         }
 
     } catch (error) {
+        documentsTable.replaceChildren();
 
-        documentsTable.innerHTML = `
-            <tr>
-                <td colspan="4" class="text-center text-danger py-4">
-                    Unable to load documents.
-                </td>
-            </tr>
-        `;
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+
+        cell.colSpan = 4;
+        cell.className = "text-center text-danger py-4";
+        cell.textContent = "Unable to load documents.";
+
+        row.appendChild(cell);
+        documentsTable.appendChild(row);
 
         if (documentsStatus) {
             documentsStatus.textContent = error.message;
         }
-
     }
-
 }
 
 
@@ -177,7 +164,6 @@ async function loadDocuments() {
 ===================================== */
 
 async function deleteDocument(documentId, button) {
-
     if (!documentId) {
         alert("Document ID not found.");
         return;
@@ -193,7 +179,6 @@ async function deleteDocument(documentId, button) {
     button.textContent = "Deleting...";
 
     try {
-
         await api(
             "/documents/" + encodeURIComponent(documentId),
             {
@@ -204,12 +189,13 @@ async function deleteDocument(documentId, button) {
         if (documentsStatus) {
             documentsStatus.textContent =
                 "Document deleted successfully.";
+
+            documentsStatus.className = "text-success small";
         }
 
         await loadDocuments();
 
     } catch (error) {
-
         button.disabled = false;
         button.textContent = "Delete";
 
@@ -217,9 +203,7 @@ async function deleteDocument(documentId, button) {
             documentsStatus.textContent =
                 "Delete failed: " + error.message;
         }
-
     }
-
 }
 
 
@@ -228,13 +212,7 @@ async function deleteDocument(documentId, button) {
 ===================================== */
 
 if (refreshButton) {
-
-    refreshButton.addEventListener("click", () => {
-
-        loadDocuments();
-
-    });
-
+    refreshButton.addEventListener("click", loadDocuments);
 }
 
 

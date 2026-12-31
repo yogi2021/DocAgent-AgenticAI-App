@@ -17,7 +17,6 @@ const page = document.body.dataset.page;
 const $ = (id) => document.getElementById(id);
 
 function el(tag, text = "", cls = "") {
-
     const element = document.createElement(tag);
 
     element.textContent = text;
@@ -32,77 +31,67 @@ function el(tag, text = "", cls = "") {
 // =====================================
 
 async function api(path, { method = "GET", body } = {}) {
-
     const headers = {};
 
-    // Read authentication token
     const token = localStorage.getItem("docagent_token");
 
     if (token) {
-
         headers.Authorization = "Bearer " + token;
-
     }
 
-    // JSON request handling
     if (body && !(body instanceof FormData)) {
-
         headers["Content-Type"] = "application/json";
-
         body = JSON.stringify(body);
-
     }
 
     let response;
 
     try {
-
         response = await fetch(API + path, {
-            method: method,
-            headers: headers,
-            body: body
+            method,
+            headers,
+            body
         });
-
     } catch (error) {
-
         throw new Error(
             "Backend is not reachable. Check whether FastAPI is running on port 8000."
         );
-
     }
 
-    // Unauthorized request
     if (response.status === 401 && page !== "login") {
-
         localStorage.removeItem("docagent_token");
-
         location.replace("login.html");
 
         throw new Error("Please login again.");
-
     }
 
-    // API error handling
     if (!response.ok) {
+        let errorMessage = `API Error: ${response.status}`;
 
-        const errorData = await response.json().catch(() => ({}));
+        try {
+            const errorData = await response.json();
 
-        throw new Error(
-            errorData.detail || `API Error: ${response.status}`
-        );
+            errorMessage =
+                errorData.detail || errorMessage;
+        } catch {
+            // Keep default error message.
+        }
 
+        throw new Error(errorMessage);
     }
 
-    // Empty response
     if (response.status === 204) {
-
         return null;
-
     }
 
-    // JSON response
-    return response.json();
+    const contentType =
+        response.headers.get("content-type") || "";
 
+    if (contentType.includes("application/json")) {
+        return response.json();
+    }
+
+    return null;
 }
 
 
@@ -111,48 +100,34 @@ async function api(path, { method = "GET", body } = {}) {
 // =====================================
 
 async function upload(input) {
-
     const file = input.files[0];
 
     if (!file) {
-
         throw new Error("Please select a file first.");
-
     }
 
-    // Allowed file formats
     const allowed = /\.(pdf|csv|xlsx|txt|json)$/i;
 
     if (!allowed.test(file.name)) {
-
         throw new Error(
             "Only PDF, CSV, XLSX, TXT and JSON files are supported."
         );
-
     }
 
-    // Maximum file size: 20 MB
     const maxSize = 20 * 1024 * 1024;
 
     if (file.size > maxSize) {
-
         throw new Error("File size must be below 20 MB.");
-
     }
 
-    // Create FormData
     const formData = new FormData();
 
     formData.append("file", file);
 
-    // Send file to backend
-    const result = await api("/documents", {
+    return await api("/documents", {
         method: "POST",
         body: formData
     });
-
-    return result;
-
 }
 
 
@@ -162,14 +137,10 @@ async function upload(input) {
 
 if (page !== "login") {
 
-    // Check authentication token
     if (!localStorage.getItem("docagent_token")) {
-
         location.replace("login.html");
-
     }
 
-    // Create navigation
     const nav = document.createElement("nav");
 
     nav.className = "docagent-nav";
@@ -183,9 +154,7 @@ if (page !== "login") {
         ["analytics", "Analytics"]
     ];
 
-    // Create navigation links
     for (const [path, label] of pages) {
-
         const link = el(
             "a",
             label,
@@ -195,10 +164,8 @@ if (page !== "login") {
         link.href = path + ".html";
 
         nav.appendChild(link);
-
     }
 
-    // Sign out button
     const logoutButton = el(
         "button",
         "Sign Out",
@@ -208,15 +175,11 @@ if (page !== "login") {
     logoutButton.type = "button";
 
     logoutButton.addEventListener("click", () => {
-
         localStorage.removeItem("docagent_token");
-
         location.replace("login.html");
-
     });
 
     nav.appendChild(logoutButton);
 
     document.body.prepend(nav);
-
 }

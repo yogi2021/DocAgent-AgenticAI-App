@@ -21,68 +21,122 @@ const statusMessage = document.getElementById("msg");
 ===================================== */
 
 function addMessage(role, content, sources = []) {
-
     if (!chatLog) return;
 
     const wrapper = document.createElement("div");
     wrapper.className = `message ${role} mb-3`;
 
     const heading = document.createElement("strong");
-
-    heading.textContent =
-        role === "user" ? "You" : "DocAgent";
+    heading.textContent = role === "user" ? "You" : "DocAgent";
 
     const messageText = document.createElement("p");
     messageText.textContent = content;
 
-    wrapper.appendChild(heading);
-    wrapper.appendChild(messageText);
+    wrapper.append(heading, messageText);
 
-    // Display document sources
     if (sources.length > 0) {
-
         const sourceText = document.createElement("small");
-
-        sourceText.textContent =
-            "Sources: " + sources.join(", ");
-
+        sourceText.textContent = "Sources: " + sources.join(", ");
         wrapper.appendChild(sourceText);
     }
 
     chatLog.appendChild(wrapper);
-
     chatLog.scrollTop = chatLog.scrollHeight;
 }
 
 
 /* =====================================
-   Send Message to Backend
+   Display Welcome Message
+===================================== */
+
+function showWelcomeMessage() {
+    if (!chatLog) return;
+
+    chatLog.replaceChildren();
+
+    const welcome = document.createElement("div");
+    welcome.className = "text-center text-muted py-4";
+
+    const heading = document.createElement("h5");
+    heading.textContent = "Welcome to DocAgent";
+
+    const paragraph = document.createElement("p");
+    paragraph.textContent = "Ask a question about your documents.";
+
+    welcome.append(heading, paragraph);
+    chatLog.appendChild(welcome);
+}
+
+
+/* =====================================
+   Load One Chat Session
+===================================== */
+
+async function loadChatSession(sessionId) {
+    if (!sessionId) return;
+
+    try {
+        if (statusMessage) {
+            statusMessage.textContent = "Loading conversation...";
+        }
+
+        const session = await api(`/sessions/${sessionId}`);
+
+        currentSessionId = session.id;
+
+        chatLog.replaceChildren();
+
+        if (!session.messages || session.messages.length === 0) {
+            showWelcomeMessage();
+        } else {
+            session.messages.forEach((message) => {
+                addMessage(
+                    message.role,
+                    message.content,
+                    message.sources || []
+                );
+            });
+        }
+
+        if (statusMessage) {
+            statusMessage.textContent = "";
+        }
+
+        await loadSessions();
+
+    } catch (error) {
+        console.error("Session loading error:", error);
+
+        if (statusMessage) {
+            statusMessage.textContent = "Unable to load conversation.";
+        }
+    }
+}
+
+
+/* =====================================
+   Send Message
 ===================================== */
 
 async function sendMessage(message) {
-
     if (!message.trim()) return;
 
     addMessage("user", message);
 
     const loading = document.createElement("p");
-
     loading.textContent = "DocAgent is thinking...";
     loading.className = "text-muted";
     loading.id = "chatLoading";
 
     chatLog.appendChild(loading);
 
-    if (sendButton) {
-        sendButton.disabled = true;
-    }
+    if (sendButton) sendButton.disabled = true;
 
     try {
-
         const response = await api("/chat", {
             method: "POST",
             body: {
-                message: message,
+                message,
                 session_id: currentSessionId
             }
         });
@@ -100,7 +154,6 @@ async function sendMessage(message) {
         await loadSessions();
 
     } catch (error) {
-
         loading.remove();
 
         addMessage(
@@ -109,15 +162,8 @@ async function sendMessage(message) {
         );
 
     } finally {
-
-        if (sendButton) {
-            sendButton.disabled = false;
-        }
-
-        if (chatInput) {
-            chatInput.focus();
-        }
-
+        if (sendButton) sendButton.disabled = false;
+        if (chatInput) chatInput.focus();
     }
 }
 
@@ -127,9 +173,7 @@ async function sendMessage(message) {
 ===================================== */
 
 if (chatForm) {
-
     chatForm.addEventListener("submit", async (event) => {
-
         event.preventDefault();
 
         const message = chatInput.value.trim();
@@ -139,9 +183,7 @@ if (chatForm) {
         chatInput.value = "";
 
         await sendMessage(message);
-
     });
-
 }
 
 
@@ -150,28 +192,27 @@ if (chatForm) {
 ===================================== */
 
 if (newChatButton) {
-
     newChatButton.addEventListener("click", () => {
-
         currentSessionId = null;
 
-        chatLog.innerHTML = `
-            <div class="text-center text-muted py-4">
-                <h5>New Chat Started</h5>
-                <p>Ask a question about your documents.</p>
-            </div>
-        `;
+        showWelcomeMessage();
 
-        chatInput.value = "";
+        if (chatInput) {
+            chatInput.value = "";
+            chatInput.focus();
+        }
 
         if (statusMessage) {
             statusMessage.textContent = "";
         }
 
-        chatInput.focus();
-
+        // Remove previous session from URL.
+        window.history.replaceState(
+            {},
+            "",
+            window.location.pathname
+        );
     });
-
 }
 
 
@@ -180,64 +221,55 @@ if (newChatButton) {
 ===================================== */
 
 async function loadSessions() {
-
     if (!sessionsContainer) return;
 
     try {
-
         const response = await api("/sessions");
 
         const sessions = Array.isArray(response)
             ? response
             : response.sessions || [];
 
-        sessionsContainer.innerHTML = "";
+        sessionsContainer.replaceChildren();
 
         if (sessions.length === 0) {
-
             sessionsContainer.textContent = "No recent chats.";
-
             return;
         }
 
         sessions.forEach((session) => {
-
             const button = document.createElement("button");
 
             button.type = "button";
-
             button.className =
                 "btn btn-light w-100 text-start mb-2";
 
             button.textContent =
-                session.title ||
-                session.name ||
-                `Chat ${session.id}`;
+                session.title || `Chat ${session.id}`;
+
+            if (session.id === currentSessionId) {
+                button.classList.add("active");
+            }
 
             button.addEventListener("click", () => {
-
-                currentSessionId = session.id;
-
-                chatLog.innerHTML = "";
-
-                addMessage(
-                    "assistant",
-                    "Session selected. You can continue asking questions."
+                window.history.replaceState(
+                    {},
+                    "",
+                    `chat.html?session_id=${session.id}`
                 );
 
+                loadChatSession(session.id);
             });
 
             sessionsContainer.appendChild(button);
-
         });
 
     } catch (error) {
+        console.error("Session list error:", error);
 
         sessionsContainer.textContent =
             "Unable to load recent chats.";
-
     }
-
 }
 
 
@@ -246,32 +278,26 @@ async function loadSessions() {
 ===================================== */
 
 if (fileInput) {
-
     fileInput.addEventListener("change", async () => {
-
         if (!fileInput.files.length) return;
 
         try {
-
-            // Function comes from upload.js
-            await handleDocumentUpload(
+            const result = await handleDocumentUpload(
                 fileInput,
                 statusMessage
             );
 
-            addMessage(
-                "assistant",
-                "Your document has been uploaded successfully. You can now ask questions about it."
-            );
+            if (result) {
+                addMessage(
+                    "assistant",
+                    "Your document has been uploaded successfully. You can now ask questions about it."
+                );
+            }
 
         } catch (error) {
-
             console.error("Upload error:", error);
-
         }
-
     });
-
 }
 
 
@@ -279,4 +305,20 @@ if (fileInput) {
    Initial Load
 ===================================== */
 
-loadSessions();
+async function initializeChat() {
+    await loadSessions();
+
+    const params = new URLSearchParams(
+        window.location.search
+    );
+
+    const sessionId = params.get("session_id");
+
+    if (sessionId) {
+        await loadChatSession(sessionId);
+    } else {
+        showWelcomeMessage();
+    }
+}
+
+initializeChat();
