@@ -19,17 +19,15 @@ class ChatMessageResponse(BaseModel):
     """Chat message response."""
 
     role: str
-
     content: str
-
-    sources: list[str] = []
+    sources: list[str] = Field(default_factory=list)
 
 
 class ChatSessionResponse(BaseModel):
     """Chat session response."""
 
     id: int
-
     title: str
-
-    messages: list[ChatMessageResponse] = []
+    messages: list[ChatMessageResponse] = Field(
+        default_factory=list
+    )

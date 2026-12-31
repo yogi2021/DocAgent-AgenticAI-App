@@ -1,24 +1,13 @@
-
 """DocAgent - API Schemas."""
 
 from backend.schemas.chat import (
     ChatRequest,
     ChatMessageResponse,
-    ChatSessionResponse
-)
-
-from backend.schemas.document import (
-    DocumentResponse,
-    DocumentUploadResponse,
-    DocumentDeleteResponse
+    ChatSessionResponse,
 )
 
 __all__ = [
     "ChatRequest",
     "ChatMessageResponse",
     "ChatSessionResponse",
-    "DocumentResponse",
-    "DocumentUploadResponse",
-    "DocumentDeleteResponse"
 ]
-
